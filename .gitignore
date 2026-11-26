@@ -1,0 +1,6 @@
+# Assignment 2 local files
+data/brain_mri/training/
+data/brain_mri/testing/
+checkpoints/
+__pycache__/
+.ipynb_checkpoints/
