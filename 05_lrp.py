@@ -142,7 +142,10 @@ def save_checkpoint(path, model, class_to_idx, extra):
 
 def load_checkpoint(path, device):
     """Rebuild the model, load the trained weights and switch to evaluation mode."""
-    ckpt = torch.load(path, map_location=device, weights_only=True)
+    # Checkpoints saved before the str() fix in main() store torch.__version__ as a TorchVersion object;
+    # allow only that class so weights_only=True (safe loading) still works for them.
+    with torch.serialization.safe_globals([torch.torch_version.TorchVersion]):
+        ckpt = torch.load(path, map_location=device, weights_only=True)
     model = CNNModel(pretrained=False)
     model.load_state_dict(ckpt["model_state"])
     model.to(device)
@@ -324,7 +327,9 @@ def apply_lrp_on_vgg16(model, image, target=None, first_layer_rule="zb"):
                 if 17 <= layer <= 30: rho = lambda p: p;                         incr = lambda z: z + 1e-9 + 0.25 * ((z ** 2).mean() ** .5).detach()
                 if layer >= 31:       rho = lambda p: p;                         incr = lambda z: z + 1e-9
                 z = incr(new_layer(current, rho).forward(activations[layer]))
-                s = (relevances[layer + 1] / z).detach()
+                # Safe division: the epsilon stabiliser is added without sign, so a negative z can become
+                # exactly 0 (0/0 = NaN, seen on MPS at layer 17). Those positions pass on no relevance.
+                s = torch.where(z != 0, relevances[layer + 1] / z, torch.zeros_like(z)).detach()
                 (z * s).sum().backward()
                 c = activations[layer].grad
                 relevances[layer] = (activations[layer] * c).detach()
@@ -404,7 +409,7 @@ def main():
     # Model and training
     model = CNNModel(pretrained=True).to(device)
     ckpt_extra = {"seed": args.seed, "lr": args.lr, "batch_size": args.batch_size, "epochs_run": args.epochs,
-                  "val_frac": args.val_frac, "torch_version": torch.__version__, "device": str(device)}
+                  "val_frac": args.val_frac, "torch_version": str(torch.__version__), "device": str(device)}
     history, best = train(model, train_loader, val_loader, device, args.epochs, args.lr,
                           args.checkpoint, train_full.class_to_idx, ckpt_extra)
     write_csv(OUTPUT_DIR / "train_history.csv", history, list(history[0].keys()))

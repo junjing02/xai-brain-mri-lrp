@@ -1,0 +1,14 @@
+{
+  "seed": 42,
+  "lr": 1e-05,
+  "batch_size": 32,
+  "epochs_run": 10,
+  "val_frac": 0.15,
+  "torch_version": "2.14.1+cu130",
+  "device": "cuda:0",
+  "checkpoint": "/content/xai/checkpoints/brain_vgg16.pth",
+  "best_epoch": 9,
+  "best_val_acc": 0.9395348837209302,
+  "best_val_loss": 0.22134726072017233,
+  "lrp_rules": "layer 0: z^B [0,1]; 1-16: gamma 0.25; 17-30: epsilon 0.25*std; >=31: LRP-0; maxpool as avgpool"
+}

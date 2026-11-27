@@ -1,0 +1,49 @@
+/content/xai
+torch 2.14.1+cu130, torchvision 0.29.1+cu130, device cuda:0
+TRAIN_ROOT: /content/xai/data/brain_mri/training
+TEST_ROOT:  /content/xai/data/brain_mri/testing
+class_to_idx (training = testing): {'glioma_tumor': 0, 'meningioma_tumor': 1, 'no_tumor': 2, 'pituitary_tumor': 3}
+training counts: {'glioma_tumor': 826, 'meningioma_tumor': 822, 'no_tumor': 395, 'pituitary_tumor': 827} total 2870
+testing counts:  {'glioma_tumor': 100, 'meningioma_tumor': 115, 'no_tumor': 105, 'pituitary_tumor': 74} total 394
+train subset: {'glioma_tumor': 702, 'meningioma_tumor': 699, 'no_tumor': 336, 'pituitary_tumor': 703} total 2440
+val subset:   {'glioma_tumor': 124, 'meningioma_tumor': 123, 'no_tumor': 59, 'pituitary_tumor': 124} total 430
+test images that are exact copies of a training image: 88 of 394
+Downloading: "https://download.pytorch.org/models/vgg16-397923af.pth" to /root/.cache/torch/hub/checkpoints/vgg16-397923af.pth
+100% 528M/528M [00:03<00:00, 145MB/s]
+epoch  1  train_loss 0.9087  train_acc 0.6193  val_loss 0.4992  val_acc 0.8186  55.3s  [saved]
+epoch  2  train_loss 0.3854  train_acc 0.8549  val_loss 0.3303  val_acc 0.8884  58.0s  [saved]
+epoch  3  train_loss 0.2297  train_acc 0.9139  val_loss 0.3386  val_acc 0.8814  58.3s
+epoch  4  train_loss 0.1432  train_acc 0.9500  val_loss 0.2453  val_acc 0.9140  57.2s  [saved]
+epoch  5  train_loss 0.0725  train_acc 0.9742  val_loss 0.3158  val_acc 0.9209  58.2s  [saved]
+epoch  6  train_loss 0.0360  train_acc 0.9914  val_loss 0.2843  val_acc 0.9233  57.5s  [saved]
+epoch  7  train_loss 0.0409  train_acc 0.9869  val_loss 0.2672  val_acc 0.9256  57.5s  [saved]
+epoch  8  train_loss 0.0177  train_acc 0.9951  val_loss 0.4288  val_acc 0.9186  58.1s
+epoch  9  train_loss 0.0261  train_acc 0.9910  val_loss 0.2213  val_acc 0.9395  57.1s  [saved]
+epoch 10  train_loss 0.0229  train_acc 0.9930  val_loss 0.2287  val_acc 0.9372  57.9s
+best epoch 9: val_acc 0.9395, val_loss 0.2213
+checkpoint saved to /content/xai/checkpoints/brain_vgg16.pth
+Traceback (most recent call last):
+  File "/content/xai/05_lrp.py", line 429, in <module>
+    main()
+    ~~~~^^
+  File "/content/xai/05_lrp.py", line 420, in main
+    model, _ = load_checkpoint(args.checkpoint, device)
+               ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/content/xai/05_lrp.py", line 145, in load_checkpoint
+    ckpt = torch.load(path, map_location=device, weights_only=True)
+  File "/usr/local/lib/python3.13/dist-packages/torch/serialization.py", line 1614, in load
+    raise pickle.UnpicklingError(_get_wo_message(str(e))) from None
+_pickle.UnpicklingError: Weights only load failed. This file can still be loaded, to do so you have two options, do those steps only if you trust the source of the checkpoint. 
+	(1) In PyTorch 2.6, we changed the default value of the `weights_only` argument in `torch.load` from `False` to `True`. Re-running `torch.load` with `weights_only` set to `False` will likely succeed, but it can result in arbitrary code execution. Do it only if you got the file from a trusted source.
+	(2) Alternatively, to load with `weights_only=True` please check the recommended steps in the following error message.
+	WeightsUnpickler error: Unsupported global: GLOBAL torch.torch_version.TorchVersion was not an allowed global by default. Please use `torch.serialization.add_safe_globals([torch.torch_version.TorchVersion])` or the `torch.serialization.safe_globals([torch.torch_version.TorchVersion])` context manager to allowlist this global if you trust this class/function.
+
+Check the documentation of torch.load to learn more about types accepted by default with weights_only https://pytorch.org/docs/stable/generated/torch.load.html.
+
+
+
+
+
+Tesla T4
+3.13.16 (main, Oct  1 2026, 15:40:24) [GCC 13.3.0] 2.14.1+cu130 0.29.1+cu130
+

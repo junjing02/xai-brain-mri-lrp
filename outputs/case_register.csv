@@ -1,0 +1,8 @@
+case,test_index,file,label,pred,softmax_pred,correct,reason
+A,64,data/brain_mri/testing/glioma_tumor/image(67).jpg,glioma_tumor,glioma_tumor,1.0,True,"correct glioma, highest score"
+B,209,data/brain_mri/testing/meningioma_tumor/image(95).jpg,meningioma_tumor,meningioma_tumor,1.0,True,"correct meningioma, highest score"
+C,229,data/brain_mri/testing/no_tumor/image(18).jpg,no_tumor,no_tumor,1.0,True,"correct no tumour, highest score"
+D,392,data/brain_mri/testing/pituitary_tumor/image(98).jpg,pituitary_tumor,pituitary_tumor,1.0,True,"correct pituitary, highest score"
+E,43,data/brain_mri/testing/glioma_tumor/image(48).jpg,glioma_tumor,meningioma_tumor,1.0,False,error with the highest score
+F,137,data/brain_mri/testing/meningioma_tumor/image(3).jpg,meningioma_tumor,no_tumor,0.9999,False,tumour predicted as no tumour
+G,27,data/brain_mri/testing/glioma_tumor/image(33).jpg,glioma_tumor,meningioma_tumor,0.4839,False,lowest top score (uncertain)

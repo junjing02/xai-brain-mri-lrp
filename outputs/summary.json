@@ -1,0 +1,104 @@
+{
+  "checkpoint_epoch": 9,
+  "test_metrics": [
+    {
+      "subset": "all test images",
+      "n": 394,
+      "accuracy": 0.7538071065989848,
+      "macro_f1": 0.7301377183701245
+    },
+    {
+      "subset": "test images without copies",
+      "n": 306,
+      "accuracy": 0.6895424836601307,
+      "macro_f1": 0.6395174053628357
+    }
+  ],
+  "n_test_copies_of_train": 88,
+  "lrp_rules": "layer 0: z^B [0,1]; 1-16: gamma 0.25; 17-30: epsilon 0.25*std; >=31: LRP-0; maxpool as avgpool",
+  "gradcam_layer": "features[29]",
+  "cases": [
+    {
+      "case": "A",
+      "test_index": 64,
+      "file": "data/brain_mri/testing/glioma_tumor/image(67).jpg",
+      "label": "glioma_tumor",
+      "pred": "glioma_tumor",
+      "softmax_pred": 1.0,
+      "correct": true,
+      "reason": "correct glioma, highest score"
+    },
+    {
+      "case": "B",
+      "test_index": 209,
+      "file": "data/brain_mri/testing/meningioma_tumor/image(95).jpg",
+      "label": "meningioma_tumor",
+      "pred": "meningioma_tumor",
+      "softmax_pred": 1.0,
+      "correct": true,
+      "reason": "correct meningioma, highest score"
+    },
+    {
+      "case": "C",
+      "test_index": 229,
+      "file": "data/brain_mri/testing/no_tumor/image(18).jpg",
+      "label": "no_tumor",
+      "pred": "no_tumor",
+      "softmax_pred": 1.0,
+      "correct": true,
+      "reason": "correct no tumour, highest score"
+    },
+    {
+      "case": "D",
+      "test_index": 392,
+      "file": "data/brain_mri/testing/pituitary_tumor/image(98).jpg",
+      "label": "pituitary_tumor",
+      "pred": "pituitary_tumor",
+      "softmax_pred": 1.0,
+      "correct": true,
+      "reason": "correct pituitary, highest score"
+    },
+    {
+      "case": "E",
+      "test_index": 43,
+      "file": "data/brain_mri/testing/glioma_tumor/image(48).jpg",
+      "label": "glioma_tumor",
+      "pred": "meningioma_tumor",
+      "softmax_pred": 1.0,
+      "correct": false,
+      "reason": "error with the highest score"
+    },
+    {
+      "case": "F",
+      "test_index": 137,
+      "file": "data/brain_mri/testing/meningioma_tumor/image(3).jpg",
+      "label": "meningioma_tumor",
+      "pred": "no_tumor",
+      "softmax_pred": 0.9999,
+      "correct": false,
+      "reason": "tumour predicted as no tumour"
+    },
+    {
+      "case": "G",
+      "test_index": 27,
+      "file": "data/brain_mri/testing/glioma_tumor/image(33).jpg",
+      "label": "glioma_tumor",
+      "pred": "meningioma_tumor",
+      "softmax_pred": 0.4839,
+      "correct": false,
+      "reason": "lowest top score (uncertain)"
+    }
+  ],
+  "explanation_metrics_mean": {
+    "head_area_share": 0.6886,
+    "lrp_pos_inside_head": 0.9366,
+    "gradcam_inside_head": 0.7636,
+    "spearman_lrp_gradcam": 0.4018,
+    "iou_top10_lrp_gradcam": 0.2098
+  },
+  "deletion_mean_softmax": {
+    "Grad-CAM": 0.4769,
+    "LRP": 0.3483,
+    "random": 0.4134
+  }
+}
