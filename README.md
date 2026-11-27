@@ -91,11 +91,3 @@ Options: `python 05_lrp.py --help` (defaults: 10 epochs, batch 32, learning rate
 
 Open `a2_analysis.ipynb`, select the `xai-a2` kernel and run all cells (about 5 minutes).
 The results go to `outputs/` and the figures to `outputs/figures/`.
-
-## References
-
-- Bach, S. et al. (2015). On pixel-wise explanations for non-linear classifier decisions by layer-wise relevance propagation. *PLoS ONE*, 10(7).
-- Montavon, G. et al. (2019). Layer-wise relevance propagation: An overview. In *Explainable AI*, LNCS 11700, Springer.
-- Selvaraju, R. R. et al. (2017). Grad-CAM: Visual explanations from deep networks via gradient-based localization. *ICCV*.
-- Samek, W. et al. (2017). Evaluating the visualization of what a deep neural network has learned. *IEEE TNNLS*, 28(11).
-- Simonyan, K. & Zisserman, A. (2015). Very deep convolutional networks for large-scale image recognition. *ICLR*.
