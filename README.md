@@ -48,16 +48,21 @@ All figures are in [`outputs/figures/`](outputs/figures/).
 
 The heatmaps show what the model uses. They do not show the tumour location: the dataset has no tumour masks and no clinician reviewed the maps.
 
-## Project structure
+## Package contents
 
 ```
-05_lrp.py              training script, model, data loading and LRP
-a2_analysis.ipynb      evaluation, Grad-CAM, case figures and metrics (saved with outputs)
+README.md              this file
 requirements.txt       Python packages
-outputs/               results (CSV, JSON), training log and figures
-data/brain_mri/        image folders (not in git, see step 2)
-checkpoints/           trained model (not in git, created by training)
+05_lrp.py              training script, model, data loading and LRP
+a2_analysis.ipynb      evaluation, Grad-CAM, case figures and metrics (saved with all outputs)
+checkpoints/           trained model brain_vgg16.pth (537 MB, epoch 9)
+outputs/               results (CSV, JSON), training log (train_log_colab.txt)
+outputs/figures/       all figures used in the report
+outputs/heatmaps/      raw LRP and Grad-CAM maps of the report cases (.npy, unscaled)
+data/brain_mri/        image folders (see step 2)
 ```
+
+To see the results without running anything, open `a2_analysis.ipynb` or the files in `outputs/`.
 
 ## How to run
 
@@ -69,25 +74,33 @@ conda activate xai-a2
 pip install -r requirements.txt
 ```
 
-**2. Get the data**
+**2. Get the data** (skip this step if `data/brain_mri/training` and `data/brain_mri/testing` already contain the four class folders)
 
 ```bash
 git clone https://github.com/SartajBhuvaji/Brain-Tumor-Classification-DataSet.git ../dataset
-mkdir -p data/brain_mri
-cp -r ../dataset/Training data/brain_mri/training
-cp -r ../dataset/Testing  data/brain_mri/testing
+mkdir -p data/brain_mri/training data/brain_mri/testing
+cp -r ../dataset/Training/. data/brain_mri/training/
+cp -r ../dataset/Testing/.  data/brain_mri/testing/
 ```
 
-**3. Train** (about 10 min on an NVIDIA T4, about 30 min on an Apple M4)
+Each of `training/` and `testing/` must contain exactly `glioma_tumor`, `meningioma_tumor`, `no_tumor` and `pituitary_tumor`.
+
+**3. Train (optional)** (about 10 min on an NVIDIA T4, about 30 min on an Apple M4)
+
+The trained checkpoint is included, so this step is only needed to retrain. Retraining overwrites
+`checkpoints/brain_vgg16.pth` and the training records in `outputs/`, and GPU differences can give slightly different weights.
 
 ```bash
 python 05_lrp.py
 ```
 
-This saves `checkpoints/brain_vgg16.pth` and the training records in `outputs/`.
 Options: `python 05_lrp.py --help` (defaults: 10 epochs, batch 32, learning rate 1e-5, seed 42).
 
 **4. Evaluate and explain**
 
-Open `a2_analysis.ipynb`, select the `xai-a2` kernel and run all cells (about 5 minutes).
-The results go to `outputs/` and the figures to `outputs/figures/`.
+Open `a2_analysis.ipynb` from this folder, select the `xai-a2` kernel and run all cells (about 5 minutes).
+It loads `checkpoints/brain_vgg16.pth` and writes the results to `outputs/` and the figures to `outputs/figures/`.
+
+**Google Colab (alternative):** upload and unzip this package, open `a2_analysis.ipynb`, and add a first cell
+`%cd /content/<unzipped folder>` so that the notebook runs inside the package folder. Do step 2 in that folder if the
+images are not included, then run all cells. PyTorch and the other packages are already installed in Colab.
