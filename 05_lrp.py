@@ -48,6 +48,7 @@ def get_device():
 
 
 def set_seed(seed):
+    """Fix the random seeds (Python, NumPy, PyTorch) so that runs repeat."""
     random.seed(seed)
     np.random.seed(seed)
     torch.manual_seed(seed)
@@ -73,6 +74,7 @@ def load_datasets():
 
 
 def file_md5(path):
+    """MD5 hash of the file bytes; equal hashes = identical image files."""
     with open(path, "rb") as f:
         return hashlib.md5(f.read()).hexdigest()
 
@@ -109,6 +111,7 @@ def find_test_duplicates_of_train(train_dataset, test_dataset):
 
 
 def class_counts(dataset, indices=None):
+    """Number of images per class, for the whole dataset or for the given indices."""
     idx_to_class = {v: k for k, v in dataset.class_to_idx.items()}
     targets = dataset.targets if indices is None else [dataset.targets[i] for i in indices]
     return {idx_to_class[c]: targets.count(c) for c in sorted(idx_to_class)}
@@ -130,6 +133,7 @@ class CNNModel(nn.Module):
 
 
 def save_checkpoint(path, model, class_to_idx, extra):
+    """Save the weights with the class mapping and the run settings."""
     path.parent.mkdir(parents=True, exist_ok=True)
     torch.save({
         "model_state": model.state_dict(),
@@ -156,6 +160,7 @@ def load_checkpoint(path, device):
 # %% Training and validation
 @torch.no_grad()
 def evaluate(model, loader, device, loss_fn):
+    """Mean loss and accuracy over all images in the loader (no training)."""
     model.eval()
     total_loss, correct, n = 0.0, 0, 0
     for inputs, labels in loader:
@@ -181,7 +186,7 @@ def train(model, train_loader, val_loader, device, epochs, lr, ckpt_path, class_
         total_loss, correct, n = 0.0, 0, 0
         for inputs, labels in train_loader:
             inputs, labels = inputs.to(device), labels.to(device)
-            optimizer.zero_grad()
+            optimizer.zero_grad()  # one Adam step per batch
             outputs = model(inputs)
             loss = loss_fn(outputs, labels)
             loss.backward()
@@ -192,6 +197,7 @@ def train(model, train_loader, val_loader, device, epochs, lr, ckpt_path, class_
         val_loss, val_acc = evaluate(model, val_loader, device, loss_fn)
         row = {"epoch": epoch, "train_loss": total_loss / n, "train_acc": correct / n,
                "val_loss": val_loss, "val_acc": val_acc, "seconds": round(time.time() - start, 1)}
+        # Save only when this epoch is the best so far, so the file always holds the best epoch
         improved = best is None or (val_acc, -val_loss) > (best["val_acc"], -best["val_loss"])
         if improved:
             best = row
@@ -227,7 +233,8 @@ def no_bias_layer(layer, g):
 
 
 def dense_to_conv(layers):
-    """Converts a dense layer to a conv layer."""
+    """Rewrite the dense (Linear) layers as convolutions, so that LRP can treat all layers the same way.
+    The first dense layer becomes a 7x7 convolution over the 512 x 7 x 7 feature maps; the others become 1x1."""
     newlayers = []
     for i, layer in enumerate(layers):
         if isinstance(layer, nn.Linear):
@@ -247,6 +254,7 @@ def dense_to_conv(layers):
 
 
 def get_linear_layer_indices(model):
+    """Positions of the dense layers in the full layer list (features + avgpool + classifier)."""
     offset = len(model.vgg16._modules['features']) + 1
     indices = []
     for i, layer in enumerate(model.vgg16._modules['classifier']):
@@ -258,9 +266,10 @@ def get_linear_layer_indices(model):
 # Rules per layer index (VGG16: 0-30 features, 31 avgpool, 32-38 classifier):
 #   layer 0           z^B rule with pixel bounds [0, 1]           ("Step 5" in the starter)
 #   layers 1-16       LRP-gamma, gamma = 0.25
-#   layers 17-30      LRP-epsilon, epsilon = 0.25 * std(z)
+#   layers 17-30      LRP-epsilon, epsilon = 0.25 * RMS(z), the root mean square of z in that layer
 #   layers >= 31      LRP-0
 # Max pooling is treated as average pooling in the backward pass (as in the starter).
+# Short label saved in run_config.json and summary.json ("std" in it means the RMS above).
 LRP_RULES = "layer 0: z^B [0,1]; 1-16: gamma 0.25; 17-30: epsilon 0.25*std; >=31: LRP-0; maxpool as avgpool"
 
 
@@ -285,6 +294,7 @@ def apply_lrp_on_vgg16(model, image, target=None, first_layer_rule="zb"):
         n_layers = len(layers)
         activations = [image] + [None] * n_layers
         for layer in range(n_layers):
+            # Layer 32 (first dense layer, now a 7x7 conv) needs the flat vector back in 512 x 7 x 7 shape
             if layer in linear_layer_indices and layer == 32:
                 activations[layer] = activations[layer].reshape((1, 512, 7, 7))
             activation = layers[layer].forward(activations[layer])
@@ -296,6 +306,7 @@ def apply_lrp_on_vgg16(model, image, target=None, first_layer_rule="zb"):
         logits = activations[-1].detach().reshape(-1)
         if target is None:
             target = int(logits.argmax())
+        # All other class scores are set to 0, so only the target class is explained
         mask = torch.zeros_like(activations[-1])
         mask.view(-1)[target] = 1.0
         activations[-1] = (activations[-1] * mask).detach()
@@ -304,6 +315,7 @@ def apply_lrp_on_vgg16(model, image, target=None, first_layer_rule="zb"):
         relevances = [None] * n_layers + [activations[-1]]
         for layer in range(0, n_layers)[::-1]:
             current = layers[layer]
+            # Max pooling is replaced by average pooling in the backward pass (as in the starter)
             if isinstance(current, torch.nn.MaxPool2d):
                 layers[layer] = torch.nn.AvgPool2d(2)
                 current = layers[layer]
@@ -322,6 +334,7 @@ def apply_lrp_on_vgg16(model, image, target=None, first_layer_rule="zb"):
                 (z * s).sum().backward()
                 relevances[0] = (a * a.grad + lb * lb.grad + hb * hb.grad).detach()
             elif isinstance(current, (torch.nn.Conv2d, torch.nn.AvgPool2d, torch.nn.Linear)):
+                # Standard LRP step: z = forward pass with modified weights (rho), s = R / z, c = gradient, R = a * c
                 activations[layer] = activations[layer].detach().requires_grad_(True)
                 if layer <= 16:       rho = lambda p: p + 0.25 * p.clamp(min=0); incr = lambda z: z + 1e-9
                 if 17 <= layer <= 30: rho = lambda p: p;                         incr = lambda z: z + 1e-9 + 0.25 * ((z ** 2).mean() ** .5).detach()
@@ -334,6 +347,8 @@ def apply_lrp_on_vgg16(model, image, target=None, first_layer_rule="zb"):
                 c = activations[layer].grad
                 relevances[layer] = (activations[layer] * c).detach()
             else:
+                # ReLU, dropout (off in eval mode) and the adaptive avgpool pass relevance on unchanged.
+                # The avgpool is an identity here: a 255 x 255 input already gives 7 x 7 feature maps.
                 relevances[layer] = relevances[layer + 1]
     return relevances[0], logits.cpu(), target
 
@@ -349,6 +364,7 @@ def relevance_to_heatmap(relevance):
 
 # %% Command-line training run
 def write_csv(path, rows, fieldnames):
+    """Write a list of dicts to a CSV file."""
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=fieldnames)
@@ -357,6 +373,7 @@ def write_csv(path, rows, fieldnames):
 
 
 def main():
+    """Train once, save the best checkpoint and the records in outputs/, then run one LRP test."""
     parser = argparse.ArgumentParser(description="Train the VGG16 brain MRI classifier and save a checkpoint.")
     parser.add_argument("--epochs", type=int, default=10)
     parser.add_argument("--batch-size", type=int, default=32)
@@ -379,6 +396,7 @@ def main():
     print("training counts:", class_counts(train_full), "total", len(train_full))
     print("testing counts: ", class_counts(test_dataset), "total", len(test_dataset))
 
+    # Validation images come from the training folder only; the test folder is never used for training
     train_idx, val_idx = make_val_split(train_full, args.val_frac, args.seed)
     print("train subset:", class_counts(train_full, train_idx), "total", len(train_idx))
     print("val subset:  ", class_counts(train_full, val_idx), "total", len(val_idx))

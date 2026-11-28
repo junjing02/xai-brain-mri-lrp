@@ -55,12 +55,15 @@ README.md              this file
 requirements.txt       Python packages
 05_lrp.py              training script, model, data loading and LRP
 a2_analysis.ipynb      evaluation, Grad-CAM, case figures and metrics (saved with all outputs)
-checkpoints/           trained model brain_vgg16.pth (537 MB, epoch 9)
+checkpoints/           trained model brain_vgg16.pth (537 MB, epoch 9; in the ZIP only)
 outputs/               results (CSV, JSON), training log (train_log_colab.txt)
 outputs/figures/       all figures used in the report
 outputs/heatmaps/      raw LRP and Grad-CAM maps of the report cases (.npy, unscaled)
-data/brain_mri/        image folders (see step 2)
+data/brain_mri/        image folders (empty; see step 2)
 ```
+
+The ZIP and the GitHub repository have the same files, except the checkpoint:
+GitHub does not accept files larger than 100 MB.
 
 To see the results without running anything, open `a2_analysis.ipynb` or the files in `outputs/`.
 
