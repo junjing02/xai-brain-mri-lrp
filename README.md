@@ -55,6 +55,7 @@ README.md              this file
 requirements.txt       Python packages
 05_lrp.py              training script, model, data loading and LRP
 a2_analysis.ipynb      evaluation, Grad-CAM, case figures and metrics (saved with all outputs)
+make_patient_figure.py patient version of the case A figure, from the saved maps (no model)
 checkpoints/           trained model brain_vgg16.pth (537 MB, epoch 9; in the ZIP only)
 outputs/               results (CSV, JSON), training log (train_log_colab.txt)
 outputs/figures/       all figures used in the report
@@ -103,6 +104,7 @@ Options: `python 05_lrp.py --help` (defaults: 10 epochs, batch 32, learning rate
 
 Open `a2_analysis.ipynb` from this folder, select the `xai-a2` kernel and run all cells (about 5 minutes).
 It loads `checkpoints/brain_vgg16.pth` and writes the results to `outputs/` and the figures to `outputs/figures/`.
+Then run `python make_patient_figure.py` for the patient figure (`outputs/figures/patient_case_A.png`).
 
 **Google Colab (alternative):** upload and unzip this package, open `a2_analysis.ipynb`, and add a first cell
 `%cd /content/<unzipped folder>` so that the notebook runs inside the package folder. Do step 2 in that folder if the
